@@ -157,8 +157,25 @@ var TITLES = {
   vke: 'v课笔记', vkeread: ''
 };
 var ROOTS = { home: 1, course: 1, notes: 1, qlist: 1, ref: 1 };
+var scrollPos = {};
+function getScrollTop() {
+  return window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || (document.body && document.body.scrollTop) || 0;
+}
+function scrScrollKey(scr) {
+  return (scr === 'home' || scr === 'course' || scr === 'notes' || scr === 'qlist' || scr === 'ref' || scr === 'vke' || scr === 'index' || scr === 'outline' || scr === 'search' || scr === 'mynotes') ? scr : '';
+}
+function applyScroll(y) {
+  try { window.scrollTo(0, y || 0); } catch (e) {}
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function () { try { window.scrollTo(0, y || 0); } catch (e) {} });
+  }
+}
 
-function _apply(scr, id) {
+function _apply(scr, id, isBack) {
+  var prevKey = scrScrollKey(cur.scr);
+  if (prevKey && (cur.scr !== scr || cur.id !== id)) {
+    scrollPos[prevKey] = getScrollTop();
+  }
   if (cur.scr === 'desk' && scr !== 'desk') closePick();   // 选字浮层是 fixed 的，换屏必须收掉
   cur = { scr: scr, id: id };
   $$('.screen').forEach(function (el) { el.classList.remove('active'); });
@@ -178,7 +195,9 @@ function _apply(scr, id) {
 
   RENDER[scr] && RENDER[scr](id);
   if (scr !== 'search') save(K.last, { scr: scr, id: id });
-  window.scrollTo(0, 0);
+  var nextKey = scrScrollKey(scr);
+  if (isBack && nextKey && scrollPos[nextKey] != null) applyScroll(scrollPos[nextKey]);
+  else window.scrollTo(0, 0);
 }
 
 /* 笔记位置钩子（易术堂共用 notes.js 用）：存笔记时记下「现在在哪一节」，笔记本里点「回到出处」就能回来。
@@ -197,7 +216,12 @@ function show(scr, id, find) {
   // 目标已在当前位置之前 → 折叠回去，不要堆重复条目
   for (var k = 0; k <= pos && k < stack.length; k++) {
     if (stack[k].scr === scr && stack[k].id === id) {
-      if (k < pos) { history.go(k - pos); return; }
+      if (k < pos) {
+        var prevKey = scrScrollKey(cur.scr);
+        if (prevKey) scrollPos[prevKey] = getScrollTop();
+        history.go(k - pos);
+        return;
+      }
       break;
     }
   }
@@ -206,7 +230,7 @@ function show(scr, id, find) {
   stack.push({ scr: scr, id: id });
   pos = stack.length - 1;
   history.pushState({ i: pos }, '', '');
-  _apply(scr, id);
+  _apply(scr, id, false);
 }
 
 window.addEventListener('popstate', function (e) {
@@ -216,8 +240,9 @@ window.addEventListener('popstate', function (e) {
   // ⚠️ 只移动指针，绝不截断 stack——截断会让 forward 找不到原来那屏
   pos = i;
   var t = stack[i] || { scr: 'home', id: null };
-  _apply(t.scr, t.id);
+  _apply(t.scr, t.id, true);
 });
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
 
 /* ============================ 视图 ============================ */
 var RENDER = {};
