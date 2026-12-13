@@ -1134,6 +1134,18 @@ li.red .dbox.on{background:#dc2626;border-color:#dc2626}
 .vchart .ss{margin-top:2px}
 
 
-/* 折叠屏与大屏明显放大适配（外屏 1.12x，折叠屏展开内屏 1.22x，保持原布局结构不变） */
-body{zoom:1.12}
-@media(min-width:600px){body{zoom:1.22}}
+/* 折叠屏与大屏温和放大适配（约 +10%–14%，保持原布局结构不变） */
+body{font-size:17.5px;line-height:1.85}
+.top h1,.back{font-size:17.5px}
+.tabbar button span{font-size:12.5px}
+.muted{font-size:14.5px}
+.btn{font-size:15.5px;padding:10px 16px}
+.hero h2{font-size:24px}
+.hero p{font-size:14.5px}
+.doc p,.doc li,.q-stem,.opt,.card p{font-size:16.5px;line-height:1.85}
+@media(min-width:600px){
+  body{font-size:18.5px}
+  main,.wrap,.page{max-width:780px}
+  .doc p,.doc li,.q-stem,.opt,.card p{font-size:17.5px}
+  .tabbar button span{font-size:13px}
+}
